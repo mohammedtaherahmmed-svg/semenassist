@@ -62,6 +62,15 @@ async function startServer() {
         res.status(415).json({ error: "الصيغ المدعومة هي JPEG وPNG وWebP فقط." });
         return;
       }
+      const imageBytes = req.body as Buffer;
+      const hasValidSignature =
+        (mimeType === "image/jpeg" && imageBytes.length >= 3 && imageBytes[0] === 0xff && imageBytes[1] === 0xd8 && imageBytes[2] === 0xff) ||
+        (mimeType === "image/png" && imageBytes.length >= 8 && imageBytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) ||
+        (mimeType === "image/webp" && imageBytes.length >= 12 && imageBytes.toString("ascii", 0, 4) === "RIFF" && imageBytes.toString("ascii", 8, 12) === "WEBP");
+      if (!hasValidSignature) {
+        res.status(415).json({ error: "محتوى الصورة لا يتطابق مع نوع الملف المعلن." });
+        return;
+      }
       const startedAt = Date.now();
       try {
         const analysis = await analyzeMicroscopyImageWithNvidia(
