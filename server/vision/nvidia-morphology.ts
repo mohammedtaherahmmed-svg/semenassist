@@ -104,12 +104,58 @@ export async function analyzeMicroscopyImageWithNvidia(
     throw new Error("NVIDIA API returned an invalid structured response");
   }
 
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    Boolean(value) && typeof value === "object" && !Array.isArray(value);
+  const isBoundedString = (value: unknown, maxLength = 2_000): value is string =>
+    typeof value === "string" && value.length <= maxLength;
+  const isStringArray = (value: unknown, maxItems = 30): value is string[] =>
+    Array.isArray(value) && value.length <= maxItems &&
+    value.every((item) => isBoundedString(item, 500));
+  const validClassifications = new Set([
+    "sperm_like_candidate",
+    "uncertain",
+    "artifact_or_debris",
+  ]);
+  const validQualityAssessments = new Set(["adequate", "limited", "poor", "uncertain"]);
+
+  const candidateCountValid =
+    result.candidateCount === null ||
+    (typeof result.candidateCount === "number" &&
+      Number.isSafeInteger(result.candidateCount) &&
+      result.candidateCount >= 0 &&
+      result.candidateCount <= 10_000);
+  const candidatesValid =
+    Array.isArray(result.candidates) &&
+    result.candidates.length <= 500 &&
+    result.candidates.every((candidate) =>
+      isRecord(candidate) &&
+      isBoundedString(candidate.candidateId, 80) &&
+      candidate.candidateId.trim().length > 0 &&
+      typeof candidate.classification === "string" &&
+      validClassifications.has(candidate.classification) &&
+      isBoundedString(candidate.head) &&
+      isBoundedString(candidate.midpiece) &&
+      isBoundedString(candidate.tail) &&
+      isStringArray(candidate.visibleFeatures) &&
+      isStringArray(candidate.uncertainties)
+    );
+  const quality = result.imageQuality;
+  const imageQualityValid =
+    isRecord(quality) &&
+    typeof quality.assessment === "string" &&
+    validQualityAssessments.has(quality.assessment) &&
+    isStringArray(quality.issues);
+  const overallUncertaintiesValid = isStringArray(result.overallUncertainties);
+  const disclaimerValid =
+    isBoundedString(result.disclaimer, 300) &&
+    result.disclaimer.toLowerCase().includes("research");
+
   if (
-    !("candidateCount" in result) ||
-    !(result.candidateCount === null || typeof result.candidateCount === "number") ||
-    !Array.isArray(result.candidates) ||
-    !("imageQuality" in result) ||
-    !("overallUncertainties" in result)
+    !candidateCountValid ||
+    !candidatesValid ||
+    !imageQualityValid ||
+    !overallUncertaintiesValid ||
+    !disclaimerValid
   ) {
     throw new Error("NVIDIA API response did not match the expected morphology result");
   }
