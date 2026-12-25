@@ -132,7 +132,7 @@ async function startServer() {
     const chamberDepth = Number(req.header("x-chamber-depth"));
     const contentLength = Number(req.header("content-length") || 0);
     if (contentLength > MAX_VIDEO_BYTES) {
-      res.status(413).json({ error: `حجم الفيديو أكبر من ${MAX_VIDEO_LABEL}. اختر فيديو أقصر أو مضغوطًا.` });
+      res.status(413).json({ error: "حجم الملف أكبر من الحد المسموح. اختر ملفًا أصغر أو مضغوطًا." });
       return;
     }
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
