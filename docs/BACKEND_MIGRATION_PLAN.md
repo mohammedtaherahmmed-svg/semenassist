@@ -113,3 +113,32 @@ No production cutover until all of the following are evidenced:
   until the independent service is proven and cutover is explicitly approved.
 - Never commit real `.env` files, API keys, database passwords, OAuth secrets,
   or update-signing private keys.
+
+
+## Source-code dependency audit (main branch)
+
+The initial code audit confirms that moving only the container is insufficient:
+
+- `server/_core/oauth.ts` calls the project SDK for authorization-code exchange,
+  user-info retrieval, session-token creation, and request authentication.
+  This is a direct identity/session migration dependency.
+- `server/_core/context.ts` authenticates every tRPC request through that SDK.
+- `server/_core/env.ts` reads Manus-specific project, OAuth, JWT, and Forge
+  storage variables. A generic `JWT_SECRET` fallback exists, but that does not
+  replace the SDK's token/session behavior.
+- `server/_core/storageProxy.ts` uses the Forge API URL and key to request
+  presigned storage URLs. This needs an independent object-storage design or
+  a verified replacement service before storage-dependent workflows can move.
+- `server/_core/cookies.ts` still uses Manus-named session cookie identifiers.
+  Cookie naming can be changed, but only together with a coordinated session
+  migration and client compatibility plan.
+- `app.config.ts` still contains a Manus API fallback, Manus-derived Android
+  application identifier, and Manus-style OAuth scheme.
+- `server/db.ts` uses MySQL through `DATABASE_URL`; this makes a separate
+  database technically feasible, but does not prove that data has been copied
+  or that migrations have been rehearsed.
+
+These findings make authentication/session and storage replacement the first
+code-level blockers after the deployment scaffold. Keep the current production
+identity provider, storage, database, and API URL untouched until replacements
+are implemented and verified in staging.
