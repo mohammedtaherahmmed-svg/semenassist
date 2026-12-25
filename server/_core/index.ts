@@ -11,6 +11,7 @@ import { clearLegacySessionCookie } from "./cookies";
 import { cancelVideoAnalysisJob, createVideoAnalysisJob, getVideoAnalysisJob, hasAnalysisCapacity } from "../vision/jobs";
 import { MAX_VIDEO_BYTES, MAX_VIDEO_LABEL } from "../../shared/vision-config";
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
+import { analyzeMicroscopyImageWithNvidia, type SupportedImageMime } from "../vision/nvidia-morphology";
 
 // Video analysis routes are outside tRPC, so they must check the session themselves.
 async function requireApiUser(req: express.Request, res: express.Response): Promise<string | null> {
@@ -28,6 +29,76 @@ async function startServer() {
 
   app.use(createCorsMiddleware());
   app.use(clearLegacySessionCookie());
+
+  // NVIDIA-backed microscopy image screening is isolated from the CASA video pipeline.
+  const morphologyRequests = new Map<string, { windowStartedAt: number; count: number }>();
+  app.post(
+    "/api/ai/morphology",
+    async (req, res, next) => {
+      const ownerOpenId = await requireApiUser(req, res);
+      if (!ownerOpenId) return;
+      const now = Date.now();
+      const usage = morphologyRequests.get(ownerOpenId);
+      if (!usage || now - usage.windowStartedAt >= 60_000) {
+        morphologyRequests.set(ownerOpenId, { windowStartedAt: now, count: 1 });
+      } else if (usage.count >= 10) {
+        res.setHeader("Retry-After", "60");
+        res.status(429).json({ error: "تم الوصول إلى الحد المؤقت لتحليلات الصور. حاول بعد دقيقة." });
+        return;
+      } else {
+        usage.count += 1;
+      }
+      next();
+    },
+    express.raw({ type: "*/*", limit: "8mb" }),
+    async (req, res) => {
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        res.status(400).json({ error: "لم تصل صورة صالحة إلى الخادم." });
+        return;
+      }
+      const mimeType = (req.header("x-image-mime") || req.header("content-type") || "")
+        .split(";")[0].trim().toLowerCase();
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+        res.status(415).json({ error: "الصيغ المدعومة هي JPEG وPNG وWebP فقط." });
+        return;
+      }
+      const startedAt = Date.now();
+      try {
+        const analysis = await analyzeMicroscopyImageWithNvidia(
+          req.body,
+          mimeType as SupportedImageMime,
+        );
+        res.json({
+          ok: true,
+          engine: "nvidia-hosted-api",
+          model: analysis.model,
+          elapsedMs: Date.now() - startedAt,
+          result: analysis.result,
+          clinicalStatus: "research-screening-only",
+        });
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "";
+        if (message.includes("not configured")) {
+          res.status(503).json({ error: "خدمة تحليل الصور غير مهيأة على الخادم." });
+          return;
+        }
+        if (message.includes("status 401") || message.includes("status 403")) {
+          res.status(502).json({ error: "تعذر توثيق طلب تحليل الصور لدى مزود الخدمة." });
+          return;
+        }
+        if (message.includes("status 429")) {
+          res.setHeader("Retry-After", "30");
+          res.status(503).json({ error: "خدمة تحليل الصور مشغولة حاليًا. حاول مرة أخرى لاحقًا." });
+          return;
+        }
+        if (message.includes("status 422")) {
+          res.status(422).json({ error: "تعذر على نموذج الذكاء الاصطناعي معالجة الصورة المرسلة." });
+          return;
+        }
+        res.status(502).json({ error: "تعذر إكمال تحليل الصورة حاليًا." });
+      }
+    },
+  );
 
   // Android content:// providers may send application/octet-stream or omit the video MIME.
   // This endpoint is isolated and validates the raw byte payload itself, so accept any type here.
