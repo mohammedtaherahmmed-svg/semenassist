@@ -40,7 +40,7 @@ type NvidiaChatResponse = {
   }>;
 };
 
-function extractMessageText(content: NvidiaChatResponse["choices"] extends Array<infer T> ? T extends { message?: infer M } ? M extends { content?: infer C } ? C : never : never : never): string {
+function extractMessageText(content: unknown): string {
   if (typeof content === "string") return content;
   if (Array.isArray(content)) {
     return content.map((part) => part && typeof part === "object" && "text" in part ? String(part.text ?? "") : "").join("\n");
@@ -102,6 +102,16 @@ export async function analyzeMicroscopyImageWithNvidia(
     result = parsed as Record<string, unknown>;
   } catch {
     throw new Error("NVIDIA API returned an invalid structured response");
+  }
+
+  if (
+    !("candidateCount" in result) ||
+    !(result.candidateCount === null || typeof result.candidateCount === "number") ||
+    !Array.isArray(result.candidates) ||
+    !("imageQuality" in result) ||
+    !("overallUncertainties" in result)
+  ) {
+    throw new Error("NVIDIA API response did not match the expected morphology result");
   }
 
   return { model: NVIDIA_MORPHOLOGY_MODEL, result };
