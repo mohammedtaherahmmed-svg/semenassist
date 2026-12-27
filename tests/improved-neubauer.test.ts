@@ -13,7 +13,9 @@ describe("Improved Neubauer concentration calculation", () => {
     });
 
     expect(result.concentrationMillionPerMl).toBeCloseTo(105, 8);
-    expect(result.replicateConcentrationsMillionPerMl).toEqual([100, 110]);
+    expect(result.replicateConcentrationsMillionPerMl).toHaveLength(2);
+    expect(result.replicateConcentrationsMillionPerMl[0]).toBeCloseTo(100, 10);
+    expect(result.replicateConcentrationsMillionPerMl[1]).toBeCloseTo(110, 10);
     expect(result.totalCount).toBe(210);
     expect(result.totalCountedVolumeUl).toBeCloseTo(0.04, 10);
     expect(result.replicateRelativeDifferencePercent).toBeCloseTo(9.5238095, 6);
