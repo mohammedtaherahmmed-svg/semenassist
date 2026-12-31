@@ -113,20 +113,20 @@ export default function ImprovedNeubauerScreen() {
 
         <SectionTitle title="بيانات غرفة العد" detail="استخدم القيم المقاسة أو المحددة في بروتوكول المختبر" />
         <View style={styles.card}>
-          <NumberField label="عمق الحجرة" unit="mm" value={depth} onChangeText={setDepth} placeholder="مثال: 0.1 بعد التحقق" />
-          <NumberField label="معامل التخفيف" value={dilution} onChangeText={setDilution} placeholder="مثال: 20 أو 1 دون تخفيف" />
+          <NumberField label="عمق الحجرة" unit="mm" value={depth} onChangeText={(value) => { setDepth(value); setResult(null); }} placeholder="مثال: 0.1 بعد التحقق" />
+          <NumberField label="معامل التخفيف" value={dilution} onChangeText={(value) => { setDilution(value); setResult(null); }} placeholder="مثال: 20 أو 1 دون تخفيف" />
         </View>
 
         <SectionTitle title="المكرر الأول" detail="العدد والمساحة الفعلية المجمعة لهذا المكرر" />
         <View style={styles.card}>
-          <NumberField label="عدد الحيوانات المنوية" value={countA} onChangeText={setCountA} placeholder="عدد صحيح" />
-          <NumberField label="مساحة العد الفعلية" unit="mm²" value={areaA} onChangeText={setAreaA} placeholder="المساحة التي تم عدّها" />
+          <NumberField label="عدد الحيوانات المنوية" value={countA} onChangeText={(value) => { setCountA(value); setResult(null); }} placeholder="عدد صحيح" />
+          <NumberField label="مساحة العد الفعلية" unit="mm²" value={areaA} onChangeText={(value) => { setAreaA(value); setResult(null); }} placeholder="المساحة التي تم عدّها" />
         </View>
 
         <SectionTitle title="المكرر الثاني" detail="عدّ مستقل؛ لا تكرر بيانات المكرر الأول تلقائيًا" />
         <View style={styles.card}>
-          <NumberField label="عدد الحيوانات المنوية" value={countB} onChangeText={setCountB} placeholder="عدد صحيح" />
-          <NumberField label="مساحة العد الفعلية" unit="mm²" value={areaB} onChangeText={setAreaB} placeholder="المساحة التي تم عدّها" />
+          <NumberField label="عدد الحيوانات المنوية" value={countB} onChangeText={(value) => { setCountB(value); setResult(null); }} placeholder="عدد صحيح" />
+          <NumberField label="مساحة العد الفعلية" unit="mm²" value={areaB} onChangeText={(value) => { setAreaB(value); setResult(null); }} placeholder="المساحة التي تم عدّها" />
           <PrimaryButton label="حساب التركيز" icon="calculate" onPress={calculate} />
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </View>
