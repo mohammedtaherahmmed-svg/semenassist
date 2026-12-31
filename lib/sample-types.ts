@@ -117,7 +117,7 @@ export type SampleRecord = {
   reviewerNote?: string;
   aiInterpretation?: AiInterpretation;
   morphology?: MorphologyRecord;
-  manualMorphologyCount?: { imagesReviewed: number; totalExamined: number; normalForms: number; abnormalForms: number; notAssessable: number; updatedAt: string };
+  manualMorphologyCount?: { imagesReviewed: number; totalExamined: number; normalForms: number; abnormalForms: number; notAssessable: number; updatedAt: string };\n  improvedNeubauerCount?: { method: "improved-neubauer-manual-count"; chamberDepthMm: number; dilutionFactor: number; replicates: Array<{ count: number; countedAreaMm2: number }>; result: import("@/shared/improved-neubauer").ImprovedNeubauerResult; savedAt: string };
   morphologyImageSummary?: { imageCount: number; annotatedImageCount: number; annotatedObjectCount: number; adjudicatedImageCount: number };
   advancedTests?: AdvancedTestsRecord;
 };

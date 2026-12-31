@@ -1,5 +1,5 @@
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
@@ -14,7 +14,7 @@ function NumberField({ label, value, onChangeText, placeholder }: { label: strin
 }
 
 export default function CasaWorkspaceScreen() {
-  const [samples, setSamples] = useState<SampleRecord[]>([]);
+  const router = useRouter();\n  const [samples, setSamples] = useState<SampleRecord[]>([]);
   const [counts, setCounts] = useState<MorphologyCount[]>([]);
   const [sampleId, setSampleId] = useState("");
   const [imagesReviewed, setImagesReviewed] = useState("1");
@@ -85,7 +85,7 @@ export default function CasaWorkspaceScreen() {
     <View style={styles.grid}><MetricCard label="العينات المسجلة" value={String(samples.length)} unit="عينة" icon="science" /><MetricCard label="الصور التي تمت مراجعتها" value={String(reviewed)} unit="صورة" tone="teal" icon="image-search" /><MetricCard label="إجمالي العدّ اليدوي" value={String(examined)} unit="خلية" tone="navy" icon="biotech" /><MetricCard label="عينات بانتظار المراجعة" value={String(samples.filter((s) => s.reviewStatus === "pending").length)} unit="عينة" tone="orange" icon="rate-review" /></View>
     {latest ? <View style={styles.latest}><Text style={styles.latestTitle}>أحدث عينة · {latest.id}</Text><Text style={styles.latestText}>الحركة التقدمية: {latest.progressiveMotility.toFixed(1)}% · إجمالي الحركة: {latest.totalMotility.toFixed(1)}%</Text><Text style={styles.latestText}>المحرك: {latest.analysisEngine ?? "غير محدد"} · جودة البيانات: {latest.qualityScore}%</Text></View> : null}
 
-    <SectionTitle title="العدّ اليدوي للمورفولوجي" detail="سجّل النتيجة المجمعة من صور متعددة بعد مراجعتها بشريًا" />
+    <SectionTitle title="Improved Neubauer" detail="عدّ يدوي بمكررين مستقلين وحساب التركيز من هندسة الحجرة الفعلية" />\n    <View style={styles.card}><Text style={styles.helper}>افتح مساحة العمل لإدخال العدد والمساحة لكل مكرر وعمق الحجرة ومعامل التخفيف.</Text><PrimaryButton label="فتح عدّ Improved Neubauer" icon="grid-on" onPress={() => router.push("/neubauer")} /></View>\n\n    <SectionTitle title="العدّ اليدوي للمورفولوجي" detail="سجّل النتيجة المجمعة من صور متعددة بعد مراجعتها بشريًا" />
     <View style={styles.card}>
       <Text style={styles.fieldLabel}>معرّف العينة</Text>
       <View style={styles.chips}>{samples.slice(0, 8).map((sample) => <Pressable key={sample.id} onPress={() => setSampleId(sample.id)} style={[styles.chip, sampleId === sample.id && styles.chipActive]}><Text style={[styles.chipText, sampleId === sample.id && styles.chipTextActive]}>{sample.id}</Text></Pressable>)}</View>
